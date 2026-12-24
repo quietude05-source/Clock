@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds out/Clock.apk (for Galaxy Store). "EDITION=github sh build.sh" builds out/github/Clock.apk
+# Builds out/Clock.apk (for Galaxy Store). "EDITION=github sh build.sh" builds out/github/Clock-GitHub.apk
 # with the in-app update button. Needs: aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 android-framework-res
 set -e
 cd "$(dirname "$0")"
@@ -10,7 +10,7 @@ B=$(mktemp -d build/run.XXXXXX)
 mkdir -p "$B/gen" "$B/classes" "$B/dex"
 MANIFEST=AndroidManifest.xml ASSETS=assets EXTRA=src-store OUT=out/Clock.apk CODE=4 NAME=1.3
 if [ "$EDITION" = github ]; then
-  MANIFEST="$B/AndroidManifest.xml" ASSETS="$B/assets" EXTRA=src-github OUT=out/github/Clock.apk CODE=5 NAME=1.4
+  MANIFEST="$B/AndroidManifest.xml" ASSETS="$B/assets" EXTRA=src-github OUT=out/github/Clock-GitHub.apk CODE=5 NAME=1.4
   mkdir -p out/github
   sed 's|<uses-permission android:name="android.permission.VIBRATE" />|&\n    <uses-permission android:name="android.permission.INTERNET" />|' AndroidManifest.xml > "$MANIFEST"
   cp -r assets "$ASSETS"

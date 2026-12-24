@@ -4,7 +4,7 @@ A simple alarm clock for Android (8.0 and later): alarms, timers, stopwatch, dai
 your own audio as the alarm sound, light and dark looks.
 
 ## Install
-Download `Clock.apk` from [the latest release](https://github.com/quietude05-source/Clock/releases/latest),
+Download `Clock-GitHub.apk` from [the latest release](https://github.com/quietude05-source/Clock/releases/latest),
 open it on your phone and allow the install.
 
 ## Updates
@@ -14,6 +14,6 @@ shows an **Update** button. The only network request is to GitHub; alarms work o
 ## Publishing a new version
 1. In `build.sh`, raise both the version number (`CODE`) and version name (`NAME`) for the GitHub edition.
 2. Build with `EDITION=github sh build.sh`. It needs the private signing key in `keys/`, which is not in this repository.
-3. Create a release tagged `v` + the version name (for example `v1.5`) and attach the APK as `Clock.apk`.
+3. Create a release tagged `v` + the version name (for example `v1.5`) and attach `Clock-GitHub.apk`.
 
 Fonts are under the SIL Open Font License; see `assets/licenses.txt`.
