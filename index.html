@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clock: a simple alarm clock for Android</title>
+<meta name="description" content="Alarms, timers, stopwatch, sunrise and sunset. A simple, calm clock app for Android.">
+<link rel="icon" href="site/icon.png">
+<style>
+:root{--bg:#f3f4ef;--card:#fbfbf9;--ink:#1d2024;--soft:#5d636b;--accent:#3f6b52;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#141a17;--card:#1f2622;--ink:#eef2ef;--soft:#a9b2ac;--accent:#9fccb0;--on:#10231a}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Roboto,sans-serif;text-align:center;padding:40px 20px}
+main{max-width:560px;margin:0 auto}
+.icon{width:96px;height:96px;border-radius:22px}
+h1{font-size:30px;font-weight:600;margin-top:14px}
+p{color:var(--soft)}
+.get{display:inline-block;margin:22px 0 8px;background:var(--accent);color:var(--on);text-decoration:none;font-weight:600;padding:14px 30px;border-radius:999px}
+.get:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.shots{display:flex;gap:14px;margin:30px 0}
+.shots img{width:calc(50% - 7px);height:auto;border-radius:18px}
+.card{background:var(--card);border-radius:18px;padding:18px 20px;margin-bottom:14px;text-align:left}
+h2{font-size:17px;margin-bottom:8px}
+ul,ol{padding-left:20px;color:var(--soft)}
+</style>
+</head>
+<body>
+<main>
+  <img class="icon" src="site/icon.png" alt="">
+  <h1>Clock</h1>
+  <p>A simple, calm alarm clock for Android 8.0 and later.</p>
+  <a class="get" href="release/Clock-GitHub.apk" download>Download for Android</a>
+  <p id="ver"></p>
+  <div class="shots">
+    <img src="site/alarms.jpg" width="540" height="1242" alt="Alarms page in the light look">
+    <img src="site/dark.jpg" width="540" height="1242" alt="Alarms page in the dark sage look">
+  </div>
+  <section class="card">
+    <h2>What it does</h2>
+    <ul>
+      <li>Alarms, timers and a stopwatch</li>
+      <li>Today's sunrise and sunset for your city</li>
+      <li>Your own audio files as the alarm sound</li>
+      <li>Light and dark looks, with a choice of colours and fonts</li>
+      <li>Alarms work offline; the internet is used to check for updates</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>How to install</h2>
+    <ol>
+      <li>Tap <b>Download for Android</b> on your phone.</li>
+      <li>Open the downloaded file.</li>
+      <li>If Android asks, allow your browser to install apps, then tap <b>Install</b>.</li>
+    </ol>
+  </section>
+</main>
+<script>
+fetch('release/version.txt',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{if(v.trim())document.getElementById('ver').textContent='Version '+v.trim()}).catch(()=>{});
+</script>
+</body>
+</html>
