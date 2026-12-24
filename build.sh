@@ -29,3 +29,6 @@ zipalign -f -p 4 "$B/unsigned.apk" "$B/aligned.apk"
 apksigner sign --key keys/key.pk8 --cert keys/cert.pem --out "$OUT" "$B/aligned.apk"
 apksigner verify --min-sdk-version 26 "$OUT"
 echo "built $OUT"
+if [ "$EDITION" = github ]; then   # what the "Publish update" action releases
+  mkdir -p release; cp "$OUT" release/Clock-GitHub.apk; echo "$NAME" > release/version.txt
+fi

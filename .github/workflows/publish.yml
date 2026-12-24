@@ -1,0 +1,20 @@
+name: Publish update
+
+# Runs only when someone presses "Run workflow". It releases the APK in release/ as the newest version.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(cat release/version.txt)
+          gh release create "v$v" release/Clock-GitHub.apk --target "$GITHUB_SHA" --title "Clock $v" --notes-file release/notes.txt

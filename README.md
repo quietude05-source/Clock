@@ -14,6 +14,7 @@ shows an **Update** button. The only network request is to GitHub; alarms work o
 ## Publishing a new version
 1. In `build.sh`, raise both the version number (`CODE`) and version name (`NAME`) for the GitHub edition.
 2. Build with `EDITION=github sh build.sh`. It needs the private signing key in `keys/`, which is not in this repository.
-3. Create a release tagged `v` + the version name (for example `v1.5`) and attach `Clock-GitHub.apk`.
+3. Edit `release/notes.txt`, then commit and push.
+4. Open **Actions → Publish update → Run workflow**.
 
 Fonts are under the SIL Open Font License; see `assets/licenses.txt`.
