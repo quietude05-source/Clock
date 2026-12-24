@@ -8,8 +8,8 @@ Download `Clock-GitHub.apk` from [the latest release](https://github.com/quietud
 open it on your phone and allow the install.
 
 ## Updates
-This edition checks this repository for a newer release (at most every six hours, or from Settings) and
-shows an **Update** button. The only network request is to GitHub; alarms work offline.
+This edition checks this repository for a newer release (when you open it, at most every ten minutes, or from Settings) and
+shows an **Update** pop-up and button. The only network request is to GitHub; alarms work offline.
 
 ## Publishing a new version
 1. In `build.sh`, raise both the version number (`CODE`) and version name (`NAME`) for the GitHub edition.

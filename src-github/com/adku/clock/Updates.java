@@ -17,7 +17,7 @@ import org.json.JSONObject;
    Nothing about the user is sent; the browser does the download and Android asks before installing. */
 class Updates {
     private static final String LATEST = "https://api.github.com/repos/quietude05-source/Clock/releases/latest";
-    private static final long EVERY = 6 * 60 * 60 * 1000L;
+    private static final long EVERY = 10 * 60 * 1000L;
 
     static void attach(Activity a, WebView web) {
         web.addJavascriptInterface(new Bridge(a), "Updates");
@@ -49,7 +49,7 @@ class Updates {
 
         @JavascriptInterface public synchronized void check(boolean now) {
             long since = System.currentTimeMillis() - saved().getLong("at", 0);
-            // on its own: at most every six hours, and no retry loop after a failure
+            // on its own: at most every ten minutes, and no retry loop after a failure
             if (busy || (!now && (failed || (since >= 0 && since < EVERY)))) return;
             busy = true;
             failed = false;

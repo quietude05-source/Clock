@@ -1,1 +1,1 @@
-Test update: the same app as 1.4, to try the Update button.
+Update pop-up, plus sunrise and sunset on the alarms page.
