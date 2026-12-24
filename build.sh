@@ -10,7 +10,7 @@ B=$(mktemp -d build/run.XXXXXX)
 mkdir -p "$B/gen" "$B/classes" "$B/dex"
 MANIFEST=AndroidManifest.xml ASSETS=assets EXTRA=src-store OUT=out/Clock.apk CODE=4 NAME=1.3
 if [ "$EDITION" = github ]; then
-  MANIFEST="$B/AndroidManifest.xml" ASSETS="$B/assets" EXTRA=src-github OUT=out/github/Clock-GitHub.apk CODE=5 NAME=1.4
+  MANIFEST="$B/AndroidManifest.xml" ASSETS="$B/assets" EXTRA=src-github OUT=out/github/Clock-GitHub.apk CODE=6 NAME=1.5
   mkdir -p out/github
   sed 's|<uses-permission android:name="android.permission.VIBRATE" />|&\n    <uses-permission android:name="android.permission.INTERNET" />|' AndroidManifest.xml > "$MANIFEST"
   cp -r assets "$ASSETS"

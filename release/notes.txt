@@ -1,1 +1,1 @@
-Alarms, timers, stopwatch, sunrise and sunset, and an in-app Update button.
+Test update: the same app as 1.4, to try the Update button.
