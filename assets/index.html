@@ -94,7 +94,7 @@ header{padding:18px 0 8px}
 #fonts b{font-size:24px;font-weight:300}#fonts span{font-size:13px;color:var(--soft)}
 #fonts [aria-pressed=true]{border:2px solid var(--acc)}#fonts [aria-pressed=true] span{color:var(--acc)}
 #tz{overflow-wrap:anywhere}
-.sun{display:block;width:100%;padding:12px 14px;text-align:center}.sun-row{display:grid;grid-template-columns:1fr 1fr;padding-bottom:6px}.sun-row>span{display:flex;flex-direction:column;gap:2px}.sun-row>span+span{border-left:1px solid var(--line)}.sun b{font-weight:400;font-size:22px}
+.sun{display:block;width:100%;padding:12px 14px;text-align:center}.sun-grid{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 8px;align-items:baseline;padding-bottom:10px}.sun-grid>.day{text-align:left}.sun b{font-weight:400;font-size:20px;white-space:nowrap}
 </style>
 <main>
 <section class="page" id="p-alarm" aria-label="Alarm"><div class="wrap">
@@ -102,7 +102,7 @@ header{padding:18px 0 8px}
   <div class="card" id="health" hidden style="padding:12px 14px"><p style="padding-bottom:8px"></p><button class="pill main"></button></div>
   <div class="ring" id="al-dial"><div class="mid"><p class="soft" id="nx-top"></p><div class="read" id="nx-time"></div><p class="soft" id="nx"></p></div></div>
   <div class="center"><button class="pill" id="nx-act"></button></div>
-  <button class="card sun" id="sun" style="margin-top:16px"><span class="sun-row"><span><span class="soft">Sunrise</span><b id="sun-up"></b></span><span><span class="soft">Sunset</span><b id="sun-down"></b></span></span><span class="soft" id="sun-city"></span></button>
+  <button class="card sun" id="sun" style="margin-top:16px"><span class="sun-grid"><span></span><span class="soft">Sunrise</span><span class="soft">Sunset</span><span class="soft day">Today</span><b id="sun-up"></b><b id="sun-down"></b><span class="soft day">Tomorrow</span><b id="sun-up2"></b><b id="sun-down2"></b></span><span class="soft" id="sun-city"></span></button>
   <h2>Your alarms</h2><div class="grid" id="alarms"></div>
   <p id="sample" class="soft" style="padding-top:10px">Sample alarms, switched off. Tap a time to change it.</p>
   <h2>Quick nap</h2><div class="thirds" id="naps"></div>
@@ -400,8 +400,9 @@ const myCity=()=>{const z=zone().replace('Calcutta','Kolkata');return CITIES.fin
 /* The standard sunrise equation; y, m (1-12), d is the calendar date in that place. */
 const sunTimes=(y,m,d,lat,lon)=>{const R=Math.PI/180,J=Date.UTC(y,m-1,d)/864e5-10957-lon/360,M=(357.5291+.98560028*J)%360,C=1.9148*Math.sin(M*R)+.02*Math.sin(2*M*R)+.0003*Math.sin(3*M*R),L=(M+C+282.9372)%360,T=2451545+J+.0053*Math.sin(M*R)-.0069*Math.sin(2*L*R),sd=Math.sin(L*R)*Math.sin(23.44*R),cw=(Math.sin(-.833*R)-Math.sin(lat*R)*sd)/(Math.cos(lat*R)*Math.sqrt(1-sd*sd));
   if(Math.abs(cw)>1)return null;const w=Math.acos(cw)/R/360;return[T-w,T+w].map(j=>(j-2440587.5)*864e5)};
-const drawSun=()=>{const c=myCity(),[y,m,d]=new Intl.DateTimeFormat('en-CA',{timeZone:c[3],year:'numeric',month:'2-digit',day:'2-digit'}).format(Date.now()).split('-').map(Number),r=sunTimes(y,m,d,c[1],c[2]),f=new Intl.DateTimeFormat('en-US',{timeZone:c[3],hour:'numeric',minute:'2-digit'});
-  $('sun-up').textContent=r?f.format(r[0]):'None today';$('sun-down').textContent=r?f.format(r[1]):'None today';$('sun-city').textContent=c[0]+' \u00b7 Change'};
+const drawSun=()=>{const c=myCity(),[y,m,d]=new Intl.DateTimeFormat('en-CA',{timeZone:c[3],year:'numeric',month:'2-digit',day:'2-digit'}).format(Date.now()).split('-').map(Number),f=new Intl.DateTimeFormat('en-US',{timeZone:c[3],hour:'numeric',minute:'2-digit'});
+  ['','2'].forEach((n,i)=>{const r=sunTimes(y,m,d+i,c[1],c[2]);$('sun-up'+n).textContent=r?f.format(r[0]):'None';$('sun-down'+n).textContent=r?f.format(r[1]):'None'});
+  $('sun-city').textContent=c[0]+' \u00b7 Change'};
 const drawCities=()=>{const q=$('c-q').value.trim().toLowerCase(),now=myCity()[0];$('c-list').innerHTML=CITIES.filter(c=>c[0].toLowerCase().includes(q)).map(c=>`<button class="set" data-city="${c[0]}"${c[0]==now?' aria-current="true"':''}><span>${c[0]}</span><span>${c[0]==now?'Selected':''}</span></button>`).join('')||'<p class="soft" style="padding:14px 0">Not in the list. Pick the nearest city.</p>'};
 $('sun').onclick=()=>{$('c-q').value='';drawCities();$('city').showModal()};$('c-q').oninput=drawCities;$('c-x').onclick=()=>$('city').close();
 $('c-list').onclick=e=>{const b=e.target.closest('[data-city]');if(!b)return;S.city=b.dataset.city;save();drawSun();$('city').close()};

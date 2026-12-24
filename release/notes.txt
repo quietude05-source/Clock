@@ -1,1 +1,1 @@
-Update pop-up, plus sunrise and sunset on the alarms page.
+Sunrise and sunset for both today and tomorrow.
