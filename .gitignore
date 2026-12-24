@@ -1,0 +1,9 @@
+# signing key: never commit
+keys/
+*.pem
+*.pk8
+*.jks
+*.keystore
+# build output
+build/
+out/
