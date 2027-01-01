@@ -96,7 +96,9 @@ public class RingService extends Service {
         handler.removeCallbacks(timeout);
         handler.postDelayed(timeout, Logic.LATE);
         if (RingActivity.shown != null) RingActivity.shown.render();
-        else if (MainActivity.visible != null)
+        else if (MainActivity.visible != null
+                // a reminder may cover whatever is on screen, if the person has allowed that
+                || current.optBoolean("rem") && android.provider.Settings.canDrawOverlays(this))
             startActivity(new Intent(this, RingActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 

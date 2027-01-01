@@ -18,7 +18,9 @@ import org.json.JSONObject;
 /* The full-screen alarm, shown over the lock screen. */
 public class RingActivity extends Activity {
     static RingActivity shown;
-    private TextView hello, time, label, sub, question, error, stop, snooze;
+    private TextView hello, time, label, sub, question, error, stop, snooze, message, when;
+    private View dial;
+    private LinearLayout note;
     private EditText answer;
     private int sum;
     private String asked = "";
@@ -95,6 +97,7 @@ public class RingActivity extends Activity {
         page.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
 
         FrameLayout dial = new FrameLayout(this);
+        this.dial = dial;
         dial.addView(new Halo(this, look.accent), new FrameLayout.LayoutParams(size, size));
         LinearLayout middle = new LinearLayout(this);
         middle.setOrientation(LinearLayout.VERTICAL);
@@ -110,6 +113,18 @@ public class RingActivity extends Activity {
         middle.addView(sub, row(fit, fit));
         dial.addView(middle, new FrameLayout.LayoutParams(size, size));
         page.addView(dial, row(size, size));
+
+        // a reminder fills the screen with its own words instead of the dial
+        note = new LinearLayout(this);
+        note.setOrientation(LinearLayout.VERTICAL);
+        note.setGravity(Gravity.CENTER);
+        message = text(32, look.ink);
+        when = text(15, look.soft);
+        when.setPadding(0, dp(16), 0, 0);
+        note.addView(message, row(wide, fit));
+        note.addView(when, row(wide, fit));
+        note.setVisibility(View.GONE);
+        page.addView(note, row(wide, fit));
         page.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
 
         question = text(19, look.ink);
@@ -169,6 +184,17 @@ public class RingActivity extends Activity {
         time.setText(timer ? "0:00" : (h % 12 == 0 ? 12 : h % 12) + ":" + (min < 10 ? "0" : "") + min
                 + (h < 12 ? " AM" : " PM"));
         time.setTextSize(timer ? 44 : 38);
+        boolean rem = it.optBoolean("rem");
+        dial.setVisibility(rem ? View.GONE : View.VISIBLE);
+        note.setVisibility(rem ? View.VISIBLE : View.GONE);
+        stop.setText(rem ? "Done" : "Stop");
+        if (rem) {
+            String words = Notes.title(it);
+            hello.setText("Reminder");
+            message.setText(words);
+            message.setTextSize(words.length() <= 40 ? 40 : words.length() <= 100 ? 30 : 23);
+            when.setText(time.getText() + ("test".equals(it.optString("kind")) ? ". This is a preview" : ""));
+        }
         label.setText(Notes.title(it));
         sub.setText("test".equals(it.optString("kind")) ? "This is a test" : "");
         int n = it.optInt("snooze");

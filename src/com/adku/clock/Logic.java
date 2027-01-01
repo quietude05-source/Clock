@@ -79,12 +79,12 @@ final class Logic {
     static JSONObject item(JSONObject a) throws Exception {
         JSONObject it = new JSONObject();
         String label = a.optString("label");
-        if (label.length() == 0) label = a.optBoolean("nap") ? "Nap" : "Alarm";
+        if (label.length() == 0) label = a.optBoolean("rem") ? "Reminder" : a.optBoolean("nap") ? "Nap" : "Alarm";
         it.put("kind", "alarm").put("id", a.optString("id")).put("label", label)
           .put("sound", a.optString("sound", "b:tide")).put("grad", a.optBoolean("grad", true))
           .put("check", a.optBoolean("check")).put("snooze", a.optInt("snooze", 5))
           .put("vib", a.optBoolean("vib", true)).put("nap", a.optBoolean("nap"))
-          .put("h", a.optInt("h")).put("m", a.optInt("m"));
+          .put("h", a.optInt("h")).put("m", a.optInt("m")).put("rem", a.optBoolean("rem"));
         return it;
     }
 

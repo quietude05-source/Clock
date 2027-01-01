@@ -95,6 +95,14 @@ header{padding:18px 0 8px}
 #fonts [aria-pressed=true]{border:2px solid var(--acc)}#fonts [aria-pressed=true] span{color:var(--acc)}
 #tz{overflow-wrap:anywhere}
 .sun{display:block;width:100%;padding:12px 14px;text-align:center}.sun-grid{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 8px;align-items:baseline;padding-bottom:10px}.sun-grid>.day{text-align:left}.sun b{font-weight:400;font-size:20px;white-space:nowrap}
+.rem{display:flex;align-items:center;gap:8px;background:var(--card);box-shadow:var(--shadow);border-radius:18px;padding:4px 8px 12px 14px;margin-bottom:12px;border:1px solid transparent}
+.rem.off{background:none;box-shadow:none;border-color:var(--line)}.rem.off .open{opacity:.55}
+.rem .open{flex:1}.rem .msg{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+#m-text{width:100%;border-radius:14px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:17px;padding:12px;margin-bottom:10px;resize:none}#m-text::placeholder{color:var(--soft)}
+.m-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding-bottom:10px}.m-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.m-grid button{height:44px;border-radius:12px;border:1px solid var(--line);font-size:16px}.m-grid.three button{height:40px;font-size:13px}
+.m-grid button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:500}
+.m-cap{padding-bottom:4px}.m-fine{display:flex;align-items:center;gap:8px}.m-fine .seg{flex:1}.m-fine .pill{padding:0 12px}
 </style>
 <main>
 <section class="page" id="p-alarm" aria-label="Alarm"><div class="wrap">
@@ -106,6 +114,11 @@ header{padding:18px 0 8px}
   <h2>Your alarms</h2><div class="grid" id="alarms"></div>
   <p id="sample" class="soft" style="padding-top:10px">Sample alarms, switched off. Tap a time to change it.</p>
   <h2>Quick nap</h2><div class="thirds" id="naps"></div>
+</div></section>
+<section class="page" id="p-rem" aria-label="Reminders" hidden><div class="wrap">
+  <header><h1>Reminders</h1><p class="soft">A message at the time you choose</p></header>
+  <div class="card" id="m-over" hidden style="padding:12px 14px"><p style="padding-bottom:8px">To fill the whole screen while you are using your phone, let Clock appear on top of other apps.</p><button class="pill main" id="m-allow">Allow</button></div>
+  <div id="rems"></div>
 </div></section>
 <section class="page" id="p-watch" aria-label="Stopwatch" hidden><div class="wrap">
   <header><h1>Stopwatch</h1></header>
@@ -162,6 +175,20 @@ input[type=text],input[type=number]{width:100%;height:42px;border-radius:12px;bo
 </style>
 <nav id="nav"></nav>
 <dialog id="city" aria-labelledby="c-t"><div class="dh"><h2 id="c-t">Your city</h2><button class="pill main" id="c-x">Done</button></div><div style="padding:0 16px 24px;overflow:auto;max-height:70vh"><input id="c-q" type="search" placeholder="Search city" aria-label="Search city" style="width:100%;min-height:44px;margin-bottom:10px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:inherit"><div class="card" id="c-list"></div></div></dialog>
+<dialog id="memo" aria-labelledby="m-title"><div class="dh"><button class="link" id="m-x">Cancel</button><h2 id="m-title">New reminder</h2><button class="pill main" id="m-save">Save</button></div>
+<div class="db"><textarea id="m-text" rows="2" maxlength="200" placeholder="What should I remind you about?" aria-label="Reminder text"></textarea>
+<p id="m-err" role="alert" class="soft" hidden style="color:var(--acc);padding-bottom:6px">Type what to remind you about.</p>
+<div class="card" style="padding:12px"><div class="read" id="m-time" style="text-align:center"></div><p id="m-in" class="soft" style="text-align:center;padding-bottom:10px" aria-live="polite"></p>
+<div class="m-grid three" id="m-quick"></div>
+<p class="soft m-cap">Hour</p><div class="m-grid" id="m-hours"></div>
+<p class="soft m-cap">Minute</p><div class="m-grid" id="m-mins"></div>
+<div class="m-fine"><button class="pill" data-step="-1">&minus; 1 min</button><div class="seg" id="m-ap"></div><button class="pill" data-step="1">+ 1 min</button></div></div>
+<h2 style="padding-top:4px">Repeat on</h2><div class="days" id="m-days"></div>
+<div class="card"><button class="set" id="m-sound"><span>Sound</span><span></span></button>
+<div class="field"><span>Snooze</span><div class="seg" id="m-snooze"></div></div>
+<div class="set" style="border-top:1px solid var(--line)"><span id="l-mg">Get louder gradually</span><button class="sw" role="switch" id="m-grad" aria-labelledby="l-mg"></button></div>
+<div class="set"><span id="l-mv">Vibrate</span><button class="sw" role="switch" id="m-vib" aria-labelledby="l-mv"></button></div></div>
+<div style="display:flex;gap:12px;padding-top:4px"><button class="pill" id="m-test" style="flex:1">Preview</button><button class="pill" id="m-del" style="flex:1">Delete</button></div></div></dialog>
 <dialog id="edit" aria-labelledby="e-title"><div class="dh"><button class="link" id="e-x">Cancel</button><h2 id="e-title">New alarm</h2><button class="pill main" id="e-save">Save</button></div>
 <div class="db"><div class="card" style="padding:10px 14px"><div class="wheels" id="ew"></div><p id="e-in" class="soft" style="text-align:center;padding-top:6px" aria-live="polite"></p></div>
 <div class="days" id="e-days"></div>
@@ -255,25 +282,25 @@ const wheel=(box,vals,label,loopIt,cb)=>{const w=document.createElement('div'),n
 const seq=(n,f=p2)=>Array.from({length:n},(_,i)=>f(i));
 
 /* Tabs */
-const I={set:'<path d="M3 8h11M20 8h3M3 18h3M12 18h11"/><circle cx="17" cy="8" r="3"/><circle cx="9" cy="18" r="3"/>',alarm:'<circle cx="13" cy="14" r="8"/><path d="M13 9.500V14l3 2M4 7l4-3M22 7l-4-3"/>',watch:'<circle cx="13" cy="15" r="8"/><path d="M13 15l3-3M10 3h6M13 3v4"/>',timer:'<path d="M7 3h12M7 23h12M8 3c0 5 3 7 5 10 2-3 5-5 5-10M8 23c0-5 3-7 5-10 2 3 5 5 5 10"/>'};
-$('nav').innerHTML=[['alarm','Alarm'],['watch','Stopwatch'],['timer','Timer'],['set','Settings']].map(([k,n])=>`<button data-k="${k}"><svg width="22" height="22" viewBox="0 0 26 26" aria-hidden="true">${I[k]}</svg>${n}</button>`).join('');
-const tab=k=>{S.tab=k;for(const b of $('nav').children){const on=b.dataset.k==k;on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');$('p-'+b.dataset.k).hidden=!on}$('add').hidden=k!='alarm';if(k=='set')look();if(k=='timer'){const v=[...tw];TW.forEach((w,i)=>w.set(v[i]))}save();tick()};
+const I={rem:'<path d="M7 18v-6a6 6 0 0 1 12 0v6l2 2H5zM11 23h4M13 4v2"/>',set:'<path d="M3 8h11M20 8h3M3 18h3M12 18h11"/><circle cx="17" cy="8" r="3"/><circle cx="9" cy="18" r="3"/>',alarm:'<circle cx="13" cy="14" r="8"/><path d="M13 9.500V14l3 2M4 7l4-3M22 7l-4-3"/>',watch:'<circle cx="13" cy="15" r="8"/><path d="M13 15l3-3M10 3h6M13 3v4"/>',timer:'<path d="M7 3h12M7 23h12M8 3c0 5 3 7 5 10 2-3 5-5 5-10M8 23c0-5 3-7 5-10 2 3 5 5 5 10"/>'};
+$('nav').innerHTML=[['alarm','Alarm'],['rem','Reminders'],['watch','Stopwatch'],['timer','Timer'],['set','Settings']].map(([k,n])=>`<button data-k="${k}"><svg width="22" height="22" viewBox="0 0 26 26" aria-hidden="true">${I[k]}</svg>${n}</button>`).join('');
+const tab=k=>{S.tab=k;for(const b of $('nav').children){const on=b.dataset.k==k;on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');$('p-'+b.dataset.k).hidden=!on}$('add').hidden=k!='alarm'&&k!='rem';$('add').setAttribute('aria-label',k=='rem'?'Add reminder':'Add alarm');if(k=='set')look();if(k=='timer'){const v=[...tw];TW.forEach((w,i)=>w.set(v[i]))}save();tick()};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.k)};
 
 /* Alarm page */
 $('naps').innerHTML=[10,20,30].map(n=>`<button class="pill" data-n="${n}">${n} min</button>`).join('');
 $('naps').onclick=e=>{const n=+e.target.dataset.n;if(!n)return;S.alarms=S.alarms.filter(a=>!a.nap);const t=Date.now()+n*MIN,c=hm(t);S.alarms.push(mk({h:c.h,m:c.m,label:'Nap',nap:true,next:t}));drawAlarms();toast(`Nap alarm set for ${tx(t)}`)};
 const drawAlarms=()=>{save();const now=Date.now();$('sample').hidden=!S.sample;
-  const L=[...S.alarms].sort((a,b)=>!!b.nap-!!a.nap||a.h*60+a.m-b.h*60-b.m);
+  const L=S.alarms.filter(a=>!a.rem).sort((a,b)=>!!b.nap-!!a.nap||a.h*60+a.m-b.h*60-b.m);
   $('alarms').innerHTML=L.map(a=>{const sk=a.on&&skipAt(a)>now,name=a.snz?`Snoozed to ${tx(a.snz)}`:sk?`Skipping ${dayName(skipAt(a))}`:a.nap?'Quick nap':a.label||'Alarm';
     const days=a.days.length?`<span class="wk" role="img" aria-label="${daysText(a.days)}">${D.map((d,i)=>`<i${a.days.includes(i)?' class="on"':''}>${d[0]}</i>`).join('')}</span>`:`<span class="once">${a.on?'Once, '+dayName(a.next):'Once'}</span>`;
-    return`<div class="alarm ${a.on?'':'off'}" data-id="${a.id}"><div class="top">${ic(a.h>=5&&a.h<11?'rise':a.h>=11&&a.h<17?'sun':'moon')}<button class="sw" role="switch" aria-checked="${a.on}" aria-label="${esc(a.label||'Alarm')} ${tx(at(now,0,a.h,a.m))}"></button></div><button class="open"><b>${t12(a.h,a.m)}</b><span class="name">${esc(name)}</span>${days}</button>${sk?'<button class="link undo">Undo skip</button>':''}</div>`}).join('')||'<p class="soft">No alarms yet. Tap + to add one.</p>';tick()};
+    return`<div class="alarm ${a.on?'':'off'}" data-id="${a.id}"><div class="top">${ic(a.h>=5&&a.h<11?'rise':a.h>=11&&a.h<17?'sun':'moon')}<button class="sw" role="switch" aria-checked="${a.on}" aria-label="${esc(a.label||'Alarm')} ${tx(at(now,0,a.h,a.m))}"></button></div><button class="open"><b>${t12(a.h,a.m)}</b><span class="name">${esc(name)}</span>${days}</button>${sk?'<button class="link undo">Undo skip</button>':''}</div>`}).join('')||'<p class="soft">No alarms yet. Tap + to add one.</p>';window.drawRem&&drawRem();tick()};
 const drop=a=>{S.alarms=S.alarms.filter(x=>x!=a)};
 const turn=(a,on)=>{if(a.nap&&!on){drop(a);drawAlarms();return toast('Nap cancelled')}a.on=on;a.skip=a.snz=0;plan(a);drawAlarms();if(on)toast(`Rings in ${span(a.next-Date.now())}`)};
 $('alarms').onclick=e=>{const r=e.target.closest('.alarm');if(!r)return;const a=S.alarms.find(x=>x.id==r.dataset.id);if(e.target.closest('.sw'))turn(a,!a.on);else if(e.target.closest('.undo')){a.skip=0;plan(a);drawAlarms()}else if(e.target.closest('.open'))a.nap?toast(`Nap ends at ${tx(a.next)}`,'Cancel nap',()=>turn(a,false)):openEdit(a)};
-const first=()=>S.alarms.filter(due).sort((a,b)=>due(a)-due(b))[0];
+const first=()=>S.alarms.filter(a=>!a.rem&&due(a)).sort((a,b)=>due(a)-due(b))[0];
 $('nx-act').onclick=()=>{const a=first();if(!a)return openEdit();if(a.snz){a.snz=0;if(a.days.length)plan(a);else if(a.nap)drop(a);else a.on=false,a.next=0;drawAlarms();toast('Snooze cancelled')}else if(a.days.length){const d=new Date(a.next);a.skip=[d.getFullYear(),d.getMonth(),d.getDate()];plan(a);drawAlarms();toast(`Skipped. Next one is ${dayName(a.next)}.`,'Undo',()=>{a.skip=0;plan(a);drawAlarms()})}else turn(a,false)};
-$('add').onclick=()=>openEdit();
+$('add').onclick=()=>S.tab=='rem'?openRem():openEdit();
 
 /* Editor */
 let dr,EW,ready=0;const upd=()=>{if(!dr||!ready)return;dr.h=EW[0].get()%12+1;dr.h=dr.h%12+(EW[2].get()?12:0);dr.m=EW[1].get();const t=nextOf({...dr,skip:0},Date.now());$('e-in').textContent=`Rings in ${span(t-Date.now())}, ${dayName(t)}`};
@@ -411,9 +438,53 @@ if(A){
   const health=()=>{const st=JSON.parse(A.status()),p=!st.notif?['notif','Allow notifications so alarms can show on your screen.','Allow']:st.restricted?['restricted','Android is restricting Clock in the background, so alarms may not ring.','Open settings']:!st.full?['full','Allow full-screen alerts so alarms open on a locked phone.','Allow']:!st.vol?['vol','Your alarm volume is off, so alarms will be silent.','Turn up']:!st.battery?['battery','Let Clock run in the background, so battery saving does not stop your alarms.','Allow']:null;
     $('health').hidden=!p;if(p){$('health').querySelector('p').textContent=p[1];const b=$('health').querySelector('button');b.textContent=p[2];b.onclick=()=>A.fix(p[0])}};
   window.reload=()=>{const raw=A.load();if(raw){const t=S.tab;Object.assign(S,JSON.parse(raw));S.tab=t}rezone();mine=JSON.parse(A.sounds());drawAlarms();drawSun();drawPre();drawTimers();drawLaps();drawTimerSound();look();health()};
-  window.goBack=()=>{for(const id of['city','sound','edit'])if($(id).open){$(id).close();return true}if(S.tab!='alarm'){tab('alarm');return true}return false};
+  window.goBack=()=>{for(const id of['city','sound','memo','edit'])if($(id).open){$(id).close();return true}if(S.tab!='alarm'){tab('alarm');return true}return false};
   window.hush=()=>{if($('sound').open){pv=0;drawS()}};
   window.soundsChanged=(last,msg)=>{mine=JSON.parse(A.sounds());if(last){cur=pv=last;play(last)}$('s-msg').textContent=msg;if($('sound').open)drawS()};
   health();setInterval(health,2000);
 }
+/* Reminders are alarms with a message, so repeat days, tones and ringing behave exactly like alarms. */
+let md=null;
+const rems=()=>S.alarms.filter(a=>a.rem).sort((a,b)=>a.h*60+a.m-b.h*60-b.m);
+window.drawRem=()=>{const now=Date.now();
+  $('rems').innerHTML=rems().map(a=>{const when=a.snz?`Snoozed to ${tx(a.snz)}`:a.days.length?daysText(a.days):a.on?'Once, '+dayName(a.next):'Once';
+    return`<div class="rem ${a.on?'':'off'}" data-id="${a.id}"><button class="open"><b>${t12(a.h,a.m)}</b><span class="msg">${esc(a.label)}</span><span class="soft">${when}</span></button><button class="sw" role="switch" aria-checked="${a.on}" aria-label="${esc(a.label)}, ${tx(at(now,0,a.h,a.m))}"></button></div>`}).join('')||'<p class="soft">No reminders yet. Tap + to add one.</p>'};
+$('rems').onclick=e=>{const r=e.target.closest('.rem');if(!r)return;const a=S.alarms.find(x=>x.id==r.dataset.id);if(e.target.closest('.sw'))turn(a,!a.on);else if(e.target.closest('.open'))openRem(a)};
+
+const QUICK=[['In 10 min',10],['In 30 min',30],['In 1 hour',60],['9:00 AM',0,9],['1:00 PM',0,13],['6:00 PM',0,18]];
+$('m-quick').innerHTML=QUICK.map((q,i)=>`<button data-q="${i}">${q[0]}</button>`).join('');
+$('m-hours').innerHTML=seq(12,i=>i+1).map(h=>`<button data-h="${h}" aria-label="${h} o'clock">${h}</button>`).join('');
+$('m-mins').innerHTML=seq(12,i=>i*5).map(m=>`<button data-m="${m}" aria-label="${m} minutes">${p2(m)}</button>`).join('');
+const paintRem=()=>{
+  $('m-time').innerHTML=t12(md.h,md.m);const t=nextOf({...md,skip:0},Date.now());$('m-in').textContent=`Rings in ${span(t-Date.now())}, ${dayName(t)}`;
+  for(const b of $('m-hours').children)b.setAttribute('aria-pressed',+b.dataset.h==(md.h%12||12));
+  for(const b of $('m-mins').children)b.setAttribute('aria-pressed',+b.dataset.m==md.m);
+  $('m-ap').innerHTML=['AM','PM'].map((n,i)=>`<button data-ap="${i}" aria-pressed="${(md.h>11)==!!i}">${n}</button>`).join('');
+  $('m-days').innerHTML=D.map((d,i)=>`<button data-d="${i}" aria-label="${d}" aria-pressed="${md.days.includes(i)}">${d[0]}</button>`).join('');
+  $('m-snooze').innerHTML=segs.map(n=>`<button data-n="${n}" aria-pressed="${md.snooze==n}">${n?n+' min':'Off'}</button>`).join('');
+  $('m-sound').lastChild.textContent=sName(md.sound);$('m-grad').setAttribute('aria-checked',md.grad);$('m-vib').setAttribute('aria-checked',md.vib!==false)};
+const openRem=a=>{if(a)md={...a,days:[...a.days]};else{const d=new Date(Date.now()+HR);d.setMinutes(Math.ceil(d.getMinutes()/5)*5,0,0);md={...mk({h:d.getHours(),m:d.getMinutes()}),rem:true,fresh:true}}
+  $('m-title').textContent=md.fresh?'New reminder':'Edit reminder';$('m-del').hidden=!!md.fresh;$('m-text').value=md.label;$('m-err').hidden=true;paintRem();$('memo').showModal();$('memo').querySelector('.db').scrollTop=0};
+$('memo').querySelector('.db').onclick=e=>{const b=e.target.closest('button');if(!b||!md)return;const d=b.dataset;
+  if(d.q!=null){const q=QUICK[d.q];if(q[1]){const t=new Date(Date.now()+q[1]*MIN);md.h=t.getHours();md.m=t.getMinutes()}else{md.h=q[2];md.m=0}}
+  else if(d.h!=null)md.h=d.h%12+(md.h>11?12:0);
+  else if(d.m!=null)md.m=+d.m;
+  else if(d.ap!=null)md.h=md.h%12+12*d.ap;
+  else if(d.step!=null){const t=(md.h*60+md.m+ +d.step+1440)%1440;md.h=Math.floor(t/60);md.m=t%60}
+  else if(d.d!=null){const n=+d.d;md.days=(md.days.includes(n)?md.days.filter(x=>x!=n):[...md.days,n]).sort()}
+  else if(d.n!=null)md.snooze=+d.n;
+  else if(b.id=='m-grad')md.grad=!md.grad;
+  else if(b.id=='m-vib')md.vib=md.vib===false;
+  else if(b.id=='m-sound')return openSound(md.sound,s=>{md.sound=s;paintRem()});
+  else return;
+  paintRem()};
+const clean=()=>{const a={...md,label:$('m-text').value.trim(),on:true,skip:0,snz:0};delete a.fresh;return a};
+$('m-text').oninput=()=>$('m-err').hidden=true;
+$('m-save').onclick=()=>{const a=clean();if(!a.label){$('m-err').hidden=false;$('m-text').focus();return}plan(a);const i=S.alarms.findIndex(x=>x.id==a.id);i<0?S.alarms.push(a):S.alarms[i]=a;$('memo').close();drawAlarms();toast(`Reminder set. Rings in ${span(a.next-Date.now())}`)};
+$('m-del').onclick=()=>{const a=S.alarms.find(x=>x.id==md.id);$('memo').close();drop(a);drawAlarms();toast('Reminder deleted','Undo',()=>{S.alarms.push(a);if(a.on)plan(a);drawAlarms()})};
+$('m-test').onclick=()=>{const a=clean();if(!a.label)a.label='Your reminder text';if(A)A.test(JSON.stringify(a));else ringNow({k:'test',a})};
+$('m-x').onclick=()=>$('memo').close();$('memo').onclose=()=>{md=null};
+if(A){$('m-allow').onclick=()=>A.fix('over');
+  const over=()=>{$('m-over').hidden=!(JSON.parse(A.status()).over===false&&S.alarms.some(a=>a.rem&&a.on))};over();setInterval(over,2000)}
+drawRem();
 }</script></body></html>

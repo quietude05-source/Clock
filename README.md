@@ -1,6 +1,6 @@
 # Clock
 
-A simple alarm clock for Android (8.0 and later): alarms, timers, stopwatch, daily sunrise and sunset,
+A simple alarm clock for Android (8.0 and later): alarms, reminders, timers, stopwatch, daily sunrise and sunset,
 your own audio as the alarm sound, light and dark looks.
 
 ## Install

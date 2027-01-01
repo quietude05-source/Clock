@@ -184,7 +184,8 @@ public class MainActivity extends Activity {
                     Sys.call(getSystemService(ACTIVITY_SERVICE), "isBackgroundRestricted", new Class<?>[0]));
             boolean battery = ((PowerManager) getSystemService(POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName());
             return "{\"notif\":" + notify + ",\"full\":" + full + ",\"vol\":" + volume
-                    + ",\"restricted\":" + restricted + ",\"battery\":" + battery + "}";
+                    + ",\"restricted\":" + restricted + ",\"battery\":" + battery
+                    + ",\"over\":" + android.provider.Settings.canDrawOverlays(MainActivity.this) + "}";
         }
 
         @JavascriptInterface public void fix(final String what) {
@@ -195,6 +196,8 @@ public class MainActivity extends Activity {
                                 .putExtra("android.provider.extra.APP_PACKAGE", getPackageName()));
                     else if (what.equals("battery"))
                         open(new Intent("android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", Uri.parse("package:" + getPackageName())));
+                    else if (what.equals("over"))
+                        open(new Intent("android.settings.action.MANAGE_OVERLAY_PERMISSION", Uri.parse("package:" + getPackageName())));
                     else if (what.equals("restricted"))
                         open(new Intent("android.settings.APPLICATION_DETAILS_SETTINGS", Uri.parse("package:" + getPackageName())));
                     else if (what.equals("full"))

@@ -51,6 +51,16 @@ public class LogicTest {
         r = fire(s, due + 10000 + 5 * Logic.MIN, in, miss);
         ok("snoozed rings", r.size() == 1 && a.getLong("snz") == 0 && a.getLong("next") == at(in, 2026, 12, 28, 6, 30));
 
+        // a reminder is an alarm with a message: it keeps its words through ringing and snoozing
+        JSONObject m = alarm("m", 17, 0, 4).put("rem", true).put("label", "Call home");
+        m.put("next", at(in, 2026, 12, 24, 17, 0)); JSONObject ms = state(m);
+        List<JSONObject> mr = fire(ms, at(in, 2026, 12, 24, 17, 0), in, miss);
+        ok("reminder rings", mr.size() == 1 && mr.get(0).getBoolean("rem") && mr.get(0).getString("label").equals("Call home"));
+        ok("reminder next week", m.getLong("next") == at(in, 2026, 12, 31, 17, 0));
+        Logic.snooze(ms, mr.get(0), at(in, 2026, 12, 24, 17, 1), in);
+        ok("reminder snooze", Logic.earliest(ms) == at(in, 2026, 12, 24, 17, 6));
+        ok("unnamed reminder", Logic.item(alarm("n", 1, 0).put("rem", true)).getString("label").equals("Reminder"));
+
         // one-off turns itself off; snoozing brings it back
         JSONObject o = alarm("o", 13, 0); o.put("next", at(in, 2026, 12, 24, 13, 0)); s = state(o);
         r = fire(s, at(in, 2026, 12, 24, 13, 0), in, miss);
