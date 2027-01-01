@@ -68,6 +68,13 @@ public class LogicTest {
         dt.put("next", Logic.nextOf(dt, thu, in)); JSONObject ds = state(dt);
         ok("dated reminder rings once", fire(ds, at(in, 2027, 3, 15, 9, 0), in, miss).size() == 1 && !dt.getBoolean("on") && Logic.earliest(ds) == 0);
 
+        // 9:00 in India on the 15th is still ahead, but already past on a clock moved to Sydney
+        JSONObject tz = alarm("z", 9, 0).put("rem", true).put("date", new JSONArray().put(2027).put(2).put(15));
+        tz.put("next", at(in, 2027, 3, 15, 9, 0)); JSONObject zs = state(tz);
+        long early = at(in, 2027, 3, 15, 6, 0);
+        Logic.reclock(zs, early, TimeZone.getTimeZone("Australia/Sydney"));
+        ok("passed by zone change still rings", tz.getLong("next") == early && fire(zs, early, in, miss).size() == 1);
+
         // one-off turns itself off; snoozing brings it back
         JSONObject o = alarm("o", 13, 0); o.put("next", at(in, 2026, 12, 24, 13, 0)); s = state(o);
         r = fire(s, at(in, 2026, 12, 24, 13, 0), in, miss);

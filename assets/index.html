@@ -99,6 +99,7 @@ header{padding:18px 0 8px}
 .rem.off{background:none;box-shadow:none;border-color:var(--line)}.rem.off .open{opacity:.55}
 .rem .open{flex:1}.rem .msg{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
 #m-text{width:100%;border-radius:14px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:17px;padding:12px;margin-bottom:10px;resize:none}#m-text::placeholder{color:var(--soft)}
+@media(max-width:359px){body nav{padding-left:2px;padding-right:2px}body nav button{font-size:10.5px;letter-spacing:-.03em;min-width:0}body nav button svg{padding:3px 10px}}
 .m-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding-bottom:10px}.m-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .m-grid button{height:44px;border-radius:12px;border:1px solid var(--line);font-size:16px}.m-grid.three button{height:40px;font-size:13px}
 .m-grid button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:500}
@@ -119,7 +120,7 @@ header{padding:18px 0 8px}
 </div></section>
 <section class="page" id="p-rem" aria-label="Reminders" hidden><div class="wrap">
   <header><h1>Reminders</h1><p class="soft">A message at the time you choose</p></header>
-  <div class="card" id="m-over" hidden style="padding:12px 14px"><p style="padding-bottom:8px">To fill the whole screen while you are using your phone, let Clock appear on top of other apps.</p><button class="pill main" id="m-allow">Allow</button></div>
+  <div class="card" id="m-over" hidden style="padding:12px 14px"><p style="padding-bottom:8px"></p><button class="pill main" id="m-allow">Allow</button></div>
   <div id="rems"></div>
 </div></section>
 <section class="page" id="p-watch" aria-label="Stopwatch" hidden><div class="wrap">
@@ -234,7 +235,7 @@ const skipAt=a=>a.skip?new Date(...a.skip,a.h,a.m).getTime():0;
 const nextOf=(a,from)=>{if(a.date&&!a.days.length){const t=new Date(...a.date,a.h,a.m).getTime();return t>from?t:0}for(let i=0;i<16;i++){const t=at(from,i,a.h,a.m);if(t>from&&t>skipAt(a)&&(!a.days.length||a.days.includes(hm(t).w)))return t}return 0};
 const plan=(a,from=Date.now())=>{a.next=a.on?nextOf(a,from):0},due=a=>a.on?a.snz||a.next:0;
 /* A new zone moves clock alarms to the same wall time there. Naps, snoozes and timers keep their length. */
-const rezone=()=>{const z=zone();if(z==S.zone)return false;S.zone=z;for(const a of S.alarms){if(a.nap){const c=hm(a.next);a.h=c.h;a.m=c.m}else if(a.on)plan(a)}return true};
+const rezone=()=>{const z=zone();if(z==S.zone)return false;S.zone=z;for(const a of S.alarms){if(a.nap){const c=hm(a.next);a.h=c.h;a.m=c.m}else if(a.on){plan(a);if(!a.next)a.next=Date.now()}}return true};
 rezone();S.alarms.forEach(a=>{if(a.on&&!a.next)plan(a)});
 
 /* Audio */
@@ -454,8 +455,15 @@ const dayFrom=n=>ymd(at(Date.now(),n,12,0));
 const dateText=t=>{const n=Math.round((midnight(t)-midnight(Date.now()))/DAY),y=new Date(t).getFullYear();
   return n==0?'today':n==1?'tomorrow':new Date(t).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',...(y!=new Date().getFullYear()&&{year:'numeric'})})};
 const whenAt=a=>a.date&&!a.days.length?new Date(...a.date,a.h,a.m).getTime():nextOf({...a,skip:0},Date.now());
-const rems=()=>S.alarms.filter(a=>a.rem).sort((a,b)=>whenAt(a)-whenAt(b));
-window.drawRem=()=>{const now=Date.now();
+const rems=()=>S.alarms.filter(a=>a.rem).sort((a,b)=>b.on-a.on||whenAt(a)-whenAt(b)); /* switched-off ones go last */
+/* the one thing, most important first, that would stop a reminder from showing properly */
+const overPrompt=()=>{if(!A)return;const st=JSON.parse(A.status()),p=!S.alarms.some(a=>a.rem&&a.on)?null:
+    !st.notif?['notif','Allow notifications, or your reminders cannot show.','Allow']:
+    !st.full?['full','Allow full-screen alerts so reminders can fill the locked screen.','Allow']:
+    !st.vol?['vol','Alarm volume is zero, so reminders will be silent.','Turn up']:
+    st.over===false?['over','To fill the whole screen while you are using your phone, let Clock appear on top of other apps.','Allow']:null;
+  $('m-over').hidden=!p;if(p){$('m-over').querySelector('p').textContent=p[1];$('m-allow').textContent=p[2];$('m-allow').onclick=()=>A.fix(p[0])}};
+window.drawRem=()=>{const now=Date.now();overPrompt();
   $('rems').innerHTML=rems().map(a=>{const when=a.snz?`Snoozed to ${tx(a.snz)}`:a.days.length?daysText(a.days):a.date?'Once, '+dateText(new Date(...a.date).getTime()):a.on?'Once, '+dateText(a.next):'Once';
     return`<div class="rem ${a.on?'':'off'}" data-id="${a.id}"><button class="open"><b>${t12(a.h,a.m)}</b><span class="msg">${esc(a.label)}</span><span class="soft">${when}</span></button><button class="sw" role="switch" aria-checked="${a.on}" aria-label="${esc(a.label)}, ${tx(at(now,0,a.h,a.m))}"></button></div>`}).join('')||'<p class="soft">No reminders yet. Tap + to add one.</p>'};
 $('rems').onclick=e=>{const r=e.target.closest('.rem');if(!r)return;const a=S.alarms.find(x=>x.id==r.dataset.id);if(e.target.closest('.sw')){if(!a.on&&!nextOf({...a,skip:0},Date.now())){openRem(a);toast('That date has passed. Pick a new one.')}else turn(a,!a.on)}else if(e.target.closest('.open'))openRem(a)};
@@ -480,8 +488,8 @@ const paintRem=()=>{
 const openRem=a=>{cal=null;if(a)md={...a,days:[...a.days]};else{const d=new Date(Date.now()+HR);d.setMinutes(Math.ceil(d.getMinutes()/5)*5,0,0);md={...mk({h:d.getHours(),m:d.getMinutes()}),rem:true,fresh:true}}
   $('m-title').textContent=md.fresh?'New reminder':'Edit reminder';$('m-del').hidden=!!md.fresh;$('m-text').value=md.label;$('m-err').hidden=true;paintRem();$('memo').showModal();$('memo').querySelector('.db').scrollTop=0};
 $('memo').querySelector('.db').onclick=e=>{const b=e.target.closest('button');if(!b||!md)return;const d=b.dataset;
-  if(d.q!=null){const q=QUICK[d.q];if(q[1])md.date=null,cal=null;if(q[1]){const t=new Date(Date.now()+q[1]*MIN);md.h=t.getHours();md.m=t.getMinutes()}else{md.h=q[2];md.m=0}}
-  else if(d.when=='pick'){if(cal)cal=null;else cal=(md.date||dayFrom(0)).slice(0,2);paintRem();if(cal)$('m-cal').scrollIntoView({block:'nearest'});return}
+  if(d.q!=null){const q=QUICK[d.q];if(q[1])md.date=null,md.days=[],cal=null;if(q[1]){const t=new Date(Date.now()+q[1]*MIN);md.h=t.getHours();md.m=t.getMinutes()}else{md.h=q[2];md.m=0}}
+  else if(d.when=='pick'){if(cal)cal=null;else{const now=dayFrom(0);cal=(md.date&&new Date(...md.date)>=new Date(...now)?md.date:now).slice(0,2)}paintRem();if(cal)$('m-cal').scrollIntoView({block:'nearest'});return}
   else if(d.when){const x=dayFrom(d.when=='today'?0:1);md.date=same3(md.date,x)&&!cal?null:x;md.days=[];cal=null}
   else if(b.id=='m-prev'||b.id=='m-next'){const t=new Date(cal[0],cal[1]+(b.id=='m-next'?1:-1),1);cal=[t.getFullYear(),t.getMonth()]}
   else if(d.date!=null){md.date=[cal[0],cal[1],+d.date];md.days=[];cal=null}
@@ -502,7 +510,6 @@ $('m-save').onclick=()=>{const a=clean();const err=!a.label?'Type what to remind
 $('m-del').onclick=()=>{const a=S.alarms.find(x=>x.id==md.id);$('memo').close();drop(a);drawAlarms();toast('Reminder deleted','Undo',()=>{S.alarms.push(a);if(a.on){plan(a);a.on=!!a.next}drawAlarms()})};
 $('m-test').onclick=()=>{const a=clean();if(!a.label)a.label='Your reminder text';if(A)A.test(JSON.stringify(a));else ringNow({k:'test',a})};
 $('m-x').onclick=()=>$('memo').close();$('memo').onclose=()=>{md=null};
-if(A){$('m-allow').onclick=()=>A.fix('over');
-  const over=()=>{$('m-over').hidden=!(JSON.parse(A.status()).over===false&&S.alarms.some(a=>a.rem&&a.on))};over();setInterval(over,2000)}
+if(A){overPrompt();setInterval(overPrompt,2000)}
 drawRem();
 }</script></body></html>

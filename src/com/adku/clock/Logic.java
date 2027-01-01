@@ -173,7 +173,10 @@ final class Logic {
             JSONObject a = al.getJSONObject(i);
             if (!a.optBoolean("on") || a.optBoolean("nap") || a.optLong("snz") > 0) continue;
             // one that is already due is left for fire(), which rings it or reports it as missed
-            if (a.optLong("next") - now > 2 * MIN) a.put("next", nextOf(a, now, z));
+            if (a.optLong("next") - now > 2 * MIN) {
+                long t = nextOf(a, now, z);
+                a.put("next", t > 0 ? t : now);   // a chosen date that has just passed here still rings
+            }
         }
     }
 }
