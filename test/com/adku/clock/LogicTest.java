@@ -61,6 +61,13 @@ public class LogicTest {
         ok("reminder snooze", Logic.earliest(ms) == at(in, 2026, 12, 24, 17, 6));
         ok("unnamed reminder", Logic.item(alarm("n", 1, 0).put("rem", true)).getString("label").equals("Reminder"));
 
+        JSONObject dt = alarm("d", 9, 0).put("rem", true).put("date", new JSONArray().put(2027).put(2).put(15));
+        ok("chosen date", Logic.nextOf(dt, thu, in) == at(in, 2027, 3, 15, 9, 0));
+        ok("date passed", Logic.nextOf(dt, at(in, 2027, 3, 15, 9, 0), in) == 0);
+        ok("same wall time in another zone", Logic.nextOf(dt, thu, ny) == at(ny, 2027, 3, 15, 9, 0));
+        dt.put("next", Logic.nextOf(dt, thu, in)); JSONObject ds = state(dt);
+        ok("dated reminder rings once", fire(ds, at(in, 2027, 3, 15, 9, 0), in, miss).size() == 1 && !dt.getBoolean("on") && Logic.earliest(ds) == 0);
+
         // one-off turns itself off; snoozing brings it back
         JSONObject o = alarm("o", 13, 0); o.put("next", at(in, 2026, 12, 24, 13, 0)); s = state(o);
         r = fire(s, at(in, 2026, 12, 24, 13, 0), in, miss);

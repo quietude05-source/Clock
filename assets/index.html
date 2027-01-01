@@ -103,6 +103,8 @@ header{padding:18px 0 8px}
 .m-grid button{height:44px;border-radius:12px;border:1px solid var(--line);font-size:16px}.m-grid.three button{height:40px;font-size:13px}
 .m-grid button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:500}
 .m-cap{padding-bottom:4px}.m-fine{display:flex;align-items:center;gap:8px}.m-fine .seg{flex:1}.m-fine .pill{padding:0 12px}
+.m-month{display:flex;align-items:center;justify-content:space-between}.m-month b{font-weight:500}.m-month .link{min-width:44px;font-size:26px}
+.m-days7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}.m-days7 button{height:40px;border-radius:12px;font-size:15px}.m-days7 button[aria-pressed=true]{background:var(--acc);color:var(--onacc);font-weight:500}.m-days7 button[aria-current]{box-shadow:inset 0 0 0 1px var(--acc)}.m-days7 button:disabled{opacity:.28}
 </style>
 <main>
 <section class="page" id="p-alarm" aria-label="Alarm"><div class="wrap">
@@ -183,7 +185,9 @@ input[type=text],input[type=number]{width:100%;height:42px;border-radius:12px;bo
 <p class="soft m-cap">Hour</p><div class="m-grid" id="m-hours"></div>
 <p class="soft m-cap">Minute</p><div class="m-grid" id="m-mins"></div>
 <div class="m-fine"><button class="pill" data-step="-1">&minus; 1 min</button><div class="seg" id="m-ap"></div><button class="pill" data-step="1">+ 1 min</button></div></div>
-<h2 style="padding-top:4px">Repeat on</h2><div class="days" id="m-days"></div>
+<h2 style="padding-top:4px">Date, for one time only</h2><div class="m-grid three" id="m-when"></div>
+<div class="card" id="m-cal" hidden style="padding:8px"><div class="m-month"><button class="link" id="m-prev" aria-label="Previous month">&lsaquo;</button><b id="m-month" aria-live="polite"></b><button class="link" id="m-next" aria-label="Next month">&rsaquo;</button></div><div class="m-days7 soft" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div class="m-days7" id="m-grid"></div></div>
+<h2 style="padding-top:4px">Or repeat on</h2><div class="days" id="m-days"></div>
 <div class="card"><button class="set" id="m-sound"><span>Sound</span><span></span></button>
 <div class="field"><span>Snooze</span><div class="seg" id="m-snooze"></div></div>
 <div class="set" style="border-top:1px solid var(--line)"><span id="l-mg">Get louder gradually</span><button class="sw" role="switch" id="m-grad" aria-labelledby="l-mg"></button></div>
@@ -227,7 +231,7 @@ if(A){const raw=A.load();if(raw)Object.assign(S,JSON.parse(raw));else S.alarms.f
 else try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{if(A){if(!A.save(JSON.stringify(S)))setTimeout(()=>window.reload&&reload());return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const skipAt=a=>a.skip?new Date(...a.skip,a.h,a.m).getTime():0;
-const nextOf=(a,from)=>{for(let i=0;i<16;i++){const t=at(from,i,a.h,a.m);if(t>from&&t>skipAt(a)&&(!a.days.length||a.days.includes(hm(t).w)))return t}return 0};
+const nextOf=(a,from)=>{if(a.date&&!a.days.length){const t=new Date(...a.date,a.h,a.m).getTime();return t>from?t:0}for(let i=0;i<16;i++){const t=at(from,i,a.h,a.m);if(t>from&&t>skipAt(a)&&(!a.days.length||a.days.includes(hm(t).w)))return t}return 0};
 const plan=(a,from=Date.now())=>{a.next=a.on?nextOf(a,from):0},due=a=>a.on?a.snz||a.next:0;
 /* A new zone moves clock alarms to the same wall time there. Naps, snoozes and timers keep their length. */
 const rezone=()=>{const z=zone();if(z==S.zone)return false;S.zone=z;for(const a of S.alarms){if(a.nap){const c=hm(a.next);a.h=c.h;a.m=c.m}else if(a.on)plan(a)}return true};
@@ -444,34 +448,48 @@ if(A){
   health();setInterval(health,2000);
 }
 /* Reminders are alarms with a message, so repeat days, tones and ringing behave exactly like alarms. */
-let md=null;
-const rems=()=>S.alarms.filter(a=>a.rem).sort((a,b)=>a.h*60+a.m-b.h*60-b.m);
+let md=null,cal=null; /* cal is the month shown while the calendar is open */
+const ymd=t=>{const d=new Date(t);return[d.getFullYear(),d.getMonth(),d.getDate()]},same3=(a,b)=>!!a&&a.join()==b.join();
+const dayFrom=n=>ymd(at(Date.now(),n,12,0));
+const dateText=t=>{const n=Math.round((midnight(t)-midnight(Date.now()))/DAY),y=new Date(t).getFullYear();
+  return n==0?'today':n==1?'tomorrow':new Date(t).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',...(y!=new Date().getFullYear()&&{year:'numeric'})})};
+const whenAt=a=>a.date&&!a.days.length?new Date(...a.date,a.h,a.m).getTime():nextOf({...a,skip:0},Date.now());
+const rems=()=>S.alarms.filter(a=>a.rem).sort((a,b)=>whenAt(a)-whenAt(b));
 window.drawRem=()=>{const now=Date.now();
-  $('rems').innerHTML=rems().map(a=>{const when=a.snz?`Snoozed to ${tx(a.snz)}`:a.days.length?daysText(a.days):a.on?'Once, '+dayName(a.next):'Once';
+  $('rems').innerHTML=rems().map(a=>{const when=a.snz?`Snoozed to ${tx(a.snz)}`:a.days.length?daysText(a.days):a.date?'Once, '+dateText(new Date(...a.date).getTime()):a.on?'Once, '+dateText(a.next):'Once';
     return`<div class="rem ${a.on?'':'off'}" data-id="${a.id}"><button class="open"><b>${t12(a.h,a.m)}</b><span class="msg">${esc(a.label)}</span><span class="soft">${when}</span></button><button class="sw" role="switch" aria-checked="${a.on}" aria-label="${esc(a.label)}, ${tx(at(now,0,a.h,a.m))}"></button></div>`}).join('')||'<p class="soft">No reminders yet. Tap + to add one.</p>'};
-$('rems').onclick=e=>{const r=e.target.closest('.rem');if(!r)return;const a=S.alarms.find(x=>x.id==r.dataset.id);if(e.target.closest('.sw'))turn(a,!a.on);else if(e.target.closest('.open'))openRem(a)};
+$('rems').onclick=e=>{const r=e.target.closest('.rem');if(!r)return;const a=S.alarms.find(x=>x.id==r.dataset.id);if(e.target.closest('.sw')){if(!a.on&&!nextOf({...a,skip:0},Date.now())){openRem(a);toast('That date has passed. Pick a new one.')}else turn(a,!a.on)}else if(e.target.closest('.open'))openRem(a)};
 
 const QUICK=[['In 10 min',10],['In 30 min',30],['In 1 hour',60],['9:00 AM',0,9],['1:00 PM',0,13],['6:00 PM',0,18]];
 $('m-quick').innerHTML=QUICK.map((q,i)=>`<button data-q="${i}">${q[0]}</button>`).join('');
 $('m-hours').innerHTML=seq(12,i=>i+1).map(h=>`<button data-h="${h}" aria-label="${h} o'clock">${h}</button>`).join('');
 $('m-mins').innerHTML=seq(12,i=>i*5).map(m=>`<button data-m="${m}" aria-label="${m} minutes">${p2(m)}</button>`).join('');
 const paintRem=()=>{
-  $('m-time').innerHTML=t12(md.h,md.m);const t=nextOf({...md,skip:0},Date.now());$('m-in').textContent=`Rings in ${span(t-Date.now())}, ${dayName(t)}`;
+  $('m-time').innerHTML=t12(md.h,md.m);const t=nextOf({...md,skip:0},Date.now());$('m-in').textContent=t?`Rings in ${span(t-Date.now())}, ${dateText(t)}`:'That time has already passed';
+  const today=dayFrom(0),tomorrow=dayFrom(1),other=!!md.date&&!same3(md.date,today)&&!same3(md.date,tomorrow);
+  $('m-when').innerHTML=[['today','Today',!cal&&same3(md.date,today)],['tomorrow','Tomorrow',!cal&&same3(md.date,tomorrow)],['pick',other?dateText(new Date(...md.date).getTime()):'Pick date',!!cal||other]].map(([k,n,on])=>`<button data-when="${k}" aria-pressed="${on}">${n}</button>`).join('');
+  $('m-cal').hidden=!cal;if(cal){const[y,m]=cal,first=new Date(y,m,1),len=new Date(y,m+1,0).getDate();
+    $('m-month').textContent=first.toLocaleDateString('en-IN',{month:'long',year:'numeric'});$('m-prev').disabled=y*12+m<=today[0]*12+today[1];
+    $('m-grid').innerHTML='<span></span>'.repeat(first.getDay())+seq(len,i=>i+1).map(d=>{const x=[y,m,d];return`<button data-date="${d}" aria-label="${new Date(...x).toDateString()}" aria-pressed="${same3(md.date,x)}"${same3(x,today)?' aria-current="date"':''}${new Date(...x)<new Date(...today)?' disabled':''}>${d}</button>`}).join('')}
   for(const b of $('m-hours').children)b.setAttribute('aria-pressed',+b.dataset.h==(md.h%12||12));
   for(const b of $('m-mins').children)b.setAttribute('aria-pressed',+b.dataset.m==md.m);
   $('m-ap').innerHTML=['AM','PM'].map((n,i)=>`<button data-ap="${i}" aria-pressed="${(md.h>11)==!!i}">${n}</button>`).join('');
   $('m-days').innerHTML=D.map((d,i)=>`<button data-d="${i}" aria-label="${d}" aria-pressed="${md.days.includes(i)}">${d[0]}</button>`).join('');
   $('m-snooze').innerHTML=segs.map(n=>`<button data-n="${n}" aria-pressed="${md.snooze==n}">${n?n+' min':'Off'}</button>`).join('');
   $('m-sound').lastChild.textContent=sName(md.sound);$('m-grad').setAttribute('aria-checked',md.grad);$('m-vib').setAttribute('aria-checked',md.vib!==false)};
-const openRem=a=>{if(a)md={...a,days:[...a.days]};else{const d=new Date(Date.now()+HR);d.setMinutes(Math.ceil(d.getMinutes()/5)*5,0,0);md={...mk({h:d.getHours(),m:d.getMinutes()}),rem:true,fresh:true}}
+const openRem=a=>{cal=null;if(a)md={...a,days:[...a.days]};else{const d=new Date(Date.now()+HR);d.setMinutes(Math.ceil(d.getMinutes()/5)*5,0,0);md={...mk({h:d.getHours(),m:d.getMinutes()}),rem:true,fresh:true}}
   $('m-title').textContent=md.fresh?'New reminder':'Edit reminder';$('m-del').hidden=!!md.fresh;$('m-text').value=md.label;$('m-err').hidden=true;paintRem();$('memo').showModal();$('memo').querySelector('.db').scrollTop=0};
 $('memo').querySelector('.db').onclick=e=>{const b=e.target.closest('button');if(!b||!md)return;const d=b.dataset;
-  if(d.q!=null){const q=QUICK[d.q];if(q[1]){const t=new Date(Date.now()+q[1]*MIN);md.h=t.getHours();md.m=t.getMinutes()}else{md.h=q[2];md.m=0}}
+  if(d.q!=null){const q=QUICK[d.q];if(q[1])md.date=null,cal=null;if(q[1]){const t=new Date(Date.now()+q[1]*MIN);md.h=t.getHours();md.m=t.getMinutes()}else{md.h=q[2];md.m=0}}
+  else if(d.when=='pick'){if(cal)cal=null;else cal=(md.date||dayFrom(0)).slice(0,2);paintRem();if(cal)$('m-cal').scrollIntoView({block:'nearest'});return}
+  else if(d.when){const x=dayFrom(d.when=='today'?0:1);md.date=same3(md.date,x)&&!cal?null:x;md.days=[];cal=null}
+  else if(b.id=='m-prev'||b.id=='m-next'){const t=new Date(cal[0],cal[1]+(b.id=='m-next'?1:-1),1);cal=[t.getFullYear(),t.getMonth()]}
+  else if(d.date!=null){md.date=[cal[0],cal[1],+d.date];md.days=[];cal=null}
   else if(d.h!=null)md.h=d.h%12+(md.h>11?12:0);
   else if(d.m!=null)md.m=+d.m;
   else if(d.ap!=null)md.h=md.h%12+12*d.ap;
   else if(d.step!=null){const t=(md.h*60+md.m+ +d.step+1440)%1440;md.h=Math.floor(t/60);md.m=t%60}
-  else if(d.d!=null){const n=+d.d;md.days=(md.days.includes(n)?md.days.filter(x=>x!=n):[...md.days,n]).sort()}
+  else if(d.d!=null){const n=+d.d;md.days=(md.days.includes(n)?md.days.filter(x=>x!=n):[...md.days,n]).sort();if(md.days.length)md.date=null,cal=null}
   else if(d.n!=null)md.snooze=+d.n;
   else if(b.id=='m-grad')md.grad=!md.grad;
   else if(b.id=='m-vib')md.vib=md.vib===false;
@@ -480,8 +498,8 @@ $('memo').querySelector('.db').onclick=e=>{const b=e.target.closest('button');if
   paintRem()};
 const clean=()=>{const a={...md,label:$('m-text').value.trim(),on:true,skip:0,snz:0};delete a.fresh;return a};
 $('m-text').oninput=()=>$('m-err').hidden=true;
-$('m-save').onclick=()=>{const a=clean();if(!a.label){$('m-err').hidden=false;$('m-text').focus();return}plan(a);const i=S.alarms.findIndex(x=>x.id==a.id);i<0?S.alarms.push(a):S.alarms[i]=a;$('memo').close();drawAlarms();toast(`Reminder set. Rings in ${span(a.next-Date.now())}`)};
-$('m-del').onclick=()=>{const a=S.alarms.find(x=>x.id==md.id);$('memo').close();drop(a);drawAlarms();toast('Reminder deleted','Undo',()=>{S.alarms.push(a);if(a.on)plan(a);drawAlarms()})};
+$('m-save').onclick=()=>{const a=clean();const err=!a.label?'Type what to remind you about.':!nextOf(a,Date.now())?'That time has already passed. Pick a later time or date.':'';if(err){$('m-err').textContent=err;$('m-err').hidden=false;$('m-err').scrollIntoView({block:'nearest'});if(!a.label)$('m-text').focus();return}plan(a);const i=S.alarms.findIndex(x=>x.id==a.id);i<0?S.alarms.push(a):S.alarms[i]=a;$('memo').close();drawAlarms();toast(`Reminder set. Rings in ${span(a.next-Date.now())}`)};
+$('m-del').onclick=()=>{const a=S.alarms.find(x=>x.id==md.id);$('memo').close();drop(a);drawAlarms();toast('Reminder deleted','Undo',()=>{S.alarms.push(a);if(a.on){plan(a);a.on=!!a.next}drawAlarms()})};
 $('m-test').onclick=()=>{const a=clean();if(!a.label)a.label='Your reminder text';if(A)A.test(JSON.stringify(a));else ringNow({k:'test',a})};
 $('m-x').onclick=()=>$('memo').close();$('memo').onclose=()=>{md=null};
 if(A){$('m-allow').onclick=()=>A.fix('over');

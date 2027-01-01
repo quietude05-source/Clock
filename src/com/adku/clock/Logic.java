@@ -30,6 +30,14 @@ final class Logic {
     static long nextOf(JSONObject a, long from, TimeZone z) {
         JSONArray days = a.optJSONArray("days");
         long skip = skipAt(a, z);
+        JSONArray date = a.optJSONArray("date");   // one chosen day: {year, month from 0, day}
+        if (date != null && !repeats(a)) {
+            Calendar c = new GregorianCalendar(z);
+            c.clear();
+            c.set(date.optInt(0), date.optInt(1), date.optInt(2), a.optInt("h"), a.optInt("m"));
+            long t = c.getTimeInMillis();
+            return t > from && t > skip ? t : 0;
+        }
         for (int i = 0; i < 16; i++) {
             Calendar c = new GregorianCalendar(z);
             c.setTimeInMillis(from);
